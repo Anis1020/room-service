@@ -1,0 +1,112 @@
+import { Helmet } from "react-helmet-async";
+import UserDataRow from "../../../components/TableRows/UserDataRow";
+import Swal from "sweetalert2";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import useAxiosSecure from "../../../hooks/useAxiosSecure";
+
+const ManageUsers = () => {
+  const axiosSecure = useAxiosSecure();
+  const queryClient = useQueryClient();
+  const { data: users = [] } = useQuery({
+    queryKey: ["allUsers"],
+    queryFn: async () => {
+      const { data } = await axiosSecure("/users");
+      return data;
+    },
+  });
+  const { mutateAsync } = useMutation({
+    mutationFn: async (id) => {
+      const { data } = await axiosSecure.delete(`/user/${id}`);
+      return data;
+    },
+    onSuccess: () => {
+      // Refetch users after deletion
+      queryClient.invalidateQueries(["allUsers"]);
+    },
+  });
+
+  const handleDeleteUser = async (id) => {
+    Swal.fire({
+      title: "Are you sure?",
+      text: "You won't be able to revert this!",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Yes, delete it!",
+      cancelButtonText: "No, keep it",
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        const res = await mutateAsync(id);
+        if (res) {
+          Swal.fire({
+            title: "Deleted!",
+            text: "User has been deleted.",
+            icon: "success",
+          });
+        }
+      }
+    });
+  };
+
+  return (
+    <>
+      <div className="container mx-auto px-4 sm:px-8">
+        <Helmet>
+          <title>Manage Users</title>
+        </Helmet>
+        <div className="py-8">
+          <div className="-mx-4 sm:-mx-8 px-4 sm:px-8 py-4 overflow-x-auto">
+            <div className="inline-block min-w-full shadow rounded-lg overflow-hidden">
+              <table className=" min-w-full leading-normal">
+                <thead>
+                  <tr className="">
+                    <th
+                      scope="col"
+                      className="px-5 py-3 bg-white  border-b border-gray-200 text-gray-800  text-center text-sm uppercase font-normal"
+                    >
+                      Name
+                    </th>{" "}
+                    <th
+                      scope="col"
+                      className="px-5 py-3 bg-white  border-b border-gray-200 text-gray-800  text-center text-sm uppercase font-normal"
+                    >
+                      Email
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-5 py-3 bg-white  border-b border-gray-200 text-gray-800  text-center text-sm uppercase font-normal"
+                    >
+                      Role
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-5 py-3 bg-white  border-b border-gray-200 text-gray-800  text-center text-sm uppercase font-normal"
+                    >
+                      Status
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-5 py-3 bg-white  border-b border-gray-200 text-gray-800  text-center text-sm uppercase font-normal"
+                    >
+                      Action
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((user) => (
+                    <UserDataRow
+                      key={user._id}
+                      user={user}
+                      handleDeleteUser={handleDeleteUser}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+};
+
+export default ManageUsers;
